@@ -1,0 +1,17 @@
+=====================================================
+BREAST CANCER PREDICTION SYSTEM - SUBMISSION DETAILS
+=====================================================
+
+Name: Sule Esther Oluwaseun
+
+Matric Number: 22CD032200
+
+Machine Learning Algorithm Used: Logistic Regression
+
+Model Persistence Method Used: Joblib
+
+Live URL of Hosted Application:
+https://houseprice-project-esthersule-22cd032200-3i6h.onrender.com
+GitHub Repository Link:
+https://github.com/esule2204304-creator/BreastCancer_Project_SuleEstherOluwaseun_22CD032200
+

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breast Cancer Prediction System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🩺 Breast Cancer Prediction System</h1>
+            <p class="subtitle">Machine Learning-Based Tumor Classification</p>
+            <p class="student-info">By: Sule Esther Oluwaseun (22CD032200)</p>
+            <div class="disclaimer">
+                ⚠️ <strong>Educational Purpose Only:</strong> This system is not a medical diagnostic tool. 
+                Always consult healthcare professionals for medical advice.
+            </div>
+        </header>
+
+        <main>
+            <div class="form-container">
+                <h2>Enter Tumor Features</h2>
+                <form id="predictionForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="mean_radius">
+                                <span class="label-text">Radius (mean)</span>
+                                <span class="helper-text">Mean of distances from center to perimeter</span>
+                            </label>
+                            <input type="number" id="mean_radius" name="mean radius" 
+                                   step="0.01" required placeholder="e.g., 14.5">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="mean_texture">
+                                <span class="label-text">Texture (mean)</span>
+                                <span class="helper-text">Standard deviation of gray-scale values</span>
+                            </label>
+                            <input type="number" id="mean_texture" name="mean texture" 
+                                   step="0.01" required placeholder="e.g., 19.5">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="mean_perimeter">
+                                <span class="label-text">Perimeter (mean)</span>
+                                <span class="helper-text">Mean size of the core tumor</span>
+                            </label>
+                            <input type="number" id="mean_perimeter" name="mean perimeter" 
+                                   step="0.01" required placeholder="e.g., 92.0">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="mean_area">
+                                <span class="label-text">Area (mean)</span>
+                                <span class="helper-text">Mean area of the tumor</span>
+                            </label>
+                            <input type="number" id="mean_area" name="mean area" 
+                                   step="0.01" required placeholder="e.g., 655.0">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="mean_concavity">
+                                <span class="label-text">Concavity (mean)</span>
+                                <span class="helper-text">Severity of concave portions of contour</span>
+                            </label>
+                            <input type="number" id="mean_concavity" name="mean concavity" 
+                                   step="0.001" required placeholder="e.g., 0.10">
+                        </div>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="submit" class="btn btn-primary">
+                            <span class="btn-text">Predict</span>
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="resetForm()">
+                            <span class="btn-text">Reset</span>
+                        </button>
+                        <button type="button" class="btn btn-info" onclick="fillSampleData()">
+                            <span class="btn-text">Use Sample Data</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div id="resultContainer" class="result-container" style="display: none;">
+                <h2>Prediction Result</h2>
+                <div id="resultContent"></div>
+            </div>
+        </main>
+
+        <footer>
+            <p>Developed using Logistic Regression | Model Persistence: Joblib</p>
+            <p>Student: Sule Esther Oluwaseun | Matric: 22CD032200</p>
+            <p>&copy; 2026 - For Educational Purposes Only</p>
+        </footer>
+    </div>
+
+    <script>
+        document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const resultContainer = document.getElementById('resultContainer');
+            const resultContent = document.getElementById('resultContent');
+            
+            resultContainer.style.display = 'block';
+            resultContent.innerHTML = '<div class="loading">Analyzing tumor features...</div>';
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    displayResult(data);
+                } else {
+                    displayError(data.error || 'An error occurred during prediction');
+                }
+            } catch (error) {
+                displayError('Network error. Please try again.');
+            }
+        });
+
+        function displayResult(data) {
+            const isPredictionBenign = data.prediction === 'Benign';
+            const resultClass = isPredictionBenign ? 'benign' : 'malignant';
+            const icon = isPredictionBenign ? '✓' : '⚠';
+            
+            const html = `
+                <div class="prediction-result ${resultClass}">
+                    <div class="prediction-icon">${icon}</div>
+                    <h3>Prediction: ${data.prediction}</h3>
+                    <div class="confidence-bars">
+                        <div class="confidence-item">
+                            <span class="confidence-label">Malignant:</span>
+                            <div class="confidence-bar">
+                                <div class="confidence-fill malignant-fill" 
+                                     style="width: ${data.confidence.malignant}%">
+                                </div>
+                                <span class="confidence-value">${data.confidence.malignant.toFixed(2)}%</span>
+                            </div>
+                        </div>
+                        <div class="confidence-item">
+                            <span class="confidence-label">Benign:</span>
+                            <div class="confidence-bar">
+                                <div class="confidence-fill benign-fill" 
+                                     style="width: ${data.confidence.benign}%">
+                                </div>
+                                <span class="confidence-value">${data.confidence.benign.toFixed(2)}%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="input-summary">
+                        <h4>Input Values:</h4>
+                        <ul>
+                            ${Object.entries(data.input_values).map(([key, value]) => 
+                                `<li><strong>${key}:</strong> ${value}</li>`
+                            ).join('')}
+                        </ul>
+                    </div>
+                    <div class="medical-notice">
+                        <strong>Important:</strong> This prediction is for educational purposes only. 
+                        Please consult with healthcare professionals for accurate medical diagnosis.
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('resultContent').innerHTML = html;
+        }
+
+        function displayError(message) {
+            const html = `
+                <div class="error-message">
+                    <h3>Error</h3>
+                    <p>${message}</p>
+                </div>
+            `;
+            document.getElementById('resultContent').innerHTML = html;
+        }
+
+        function resetForm() {
+            document.getElementById('predictionForm').reset();
+            document.getElementById('resultContainer').style.display = 'none';
+        }
+
+        function fillSampleData() {
+            document.getElementById('mean_radius').value = 12.5;
+            document.getElementById('mean_texture').value = 18.2;
+            document.getElementById('mean_perimeter').value = 82.0;
+            document.getElementById('mean_area').value = 490.0;
+            document.getElementById('mean_concavity').value = 0.08;
+        }
+    </script>
+</body>
+</html>
